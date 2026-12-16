@@ -1,0 +1,241 @@
+{
+  "inv-clean-eur": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-2026-001",
+      "issue_date": "2026-12-10",
+      "due_date": "2027-01-10",
+      "currency": "EUR",
+      "supplier.name": "Example Supplier GmbH",
+      "supplier.tax_id": "DE123456789",
+      "supplier.address": null,
+      "subtotal": "1000.00",
+      "discount": "50.00",
+      "tax_rate": "19.00",
+      "tax_amount": "180.50",
+      "total": "1130.50"
+    },
+    "line_items": [
+      {"description": "Laptop", "quantity": "2", "unit_price": "500.00", "line_total": "1000.00"}
+    ],
+    "validation": {"failed": [], "missing": [], "warning": []}
+  },
+  "inv-total-mismatch": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-2026-002",
+      "issue_date": "2026-12-10",
+      "due_date": null,
+      "currency": "EUR",
+      "supplier.name": "Other Supplier Ltd",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "1000.00",
+      "discount": null,
+      "tax_rate": "10.00",
+      "tax_amount": "100.00",
+      "total": "999.99"
+    },
+    "line_items": [
+      {"description": "Widget", "quantity": "5", "unit_price": "200.00", "line_total": "1000.00"}
+    ],
+    "validation": {"failed": ["total"], "missing": [], "warning": []}
+  },
+  "inv-missing-fields": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": null,
+      "issue_date": null,
+      "due_date": null,
+      "currency": null,
+      "supplier.name": "Bare Bones Ltd",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "200.00",
+      "discount": null,
+      "tax_rate": null,
+      "tax_amount": null,
+      "total": "200.00"
+    },
+    "line_items": [
+      {"description": "Widget", "quantity": "2", "unit_price": "100.00", "line_total": "200.00"}
+    ],
+    "validation": {
+      "failed": [],
+      "missing": ["currency", "invoice_number", "issue_date"],
+      "warning": []
+    }
+  },
+  "inv-multi-item-usd": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-2026-003",
+      "issue_date": "2026-11-01",
+      "due_date": "2026-12-01",
+      "currency": "USD",
+      "supplier.name": "Global Traders Inc",
+      "supplier.tax_id": "US998877665",
+      "supplier.address": null,
+      "subtotal": "2450.00",
+      "discount": null,
+      "tax_rate": "8.75",
+      "tax_amount": "214.38",
+      "total": "2664.38"
+    },
+    "line_items": [
+      {"description": "Cloud Subscription", "quantity": "12", "unit_price": "150.00", "line_total": "1800.00"},
+      {"description": "Support Hours", "quantity": "10", "unit_price": "65.00", "line_total": "650.00"}
+    ],
+    "validation": {"failed": [], "missing": [], "warning": []}
+  },
+  "inv-thousand-separators": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-2026-004",
+      "issue_date": "2026-10-15",
+      "due_date": null,
+      "currency": "USD",
+      "supplier.name": "Big Spend Co",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "1500.00",
+      "discount": null,
+      "tax_rate": "20.00",
+      "tax_amount": "300.00",
+      "total": "1800.00"
+    },
+    "line_items": [
+      {"description": "Annual License", "quantity": "1", "unit_price": "1500.00", "line_total": "1500.00"}
+    ],
+    "validation": {"failed": [], "missing": [], "warning": []}
+  },
+  "inv-negative-discount": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-NEG-1",
+      "issue_date": "2026-12-10",
+      "due_date": null,
+      "currency": "EUR",
+      "supplier.name": "Negative Corp",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "1000.00",
+      "discount": "-50.00",
+      "tax_rate": "10.00",
+      "tax_amount": "105.00",
+      "total": "1155.00"
+    },
+    "line_items": [
+      {"description": "Widget", "quantity": "1", "unit_price": "1000.00", "line_total": "1000.00"}
+    ],
+    "validation": {"failed": ["positive_amount"], "missing": [], "warning": []}
+  },
+  "inv-bad-date": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-DATE-1",
+      "issue_date": "2026/13/45",
+      "due_date": null,
+      "currency": "USD",
+      "supplier.name": "Weird Formats LLC",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "300.00",
+      "discount": null,
+      "tax_rate": "0.00",
+      "tax_amount": "0.00",
+      "total": "300.00"
+    },
+    "skip_fields": ["issue_date"],
+    "line_items": [
+      {"description": "Service", "quantity": "3", "unit_price": "100.00", "line_total": "300.00"}
+    ],
+    "validation": {"failed": ["date_format"], "missing": [], "warning": []}
+  },
+  "inv-invalid-currency": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-CUR-1",
+      "issue_date": "2026-12-10",
+      "due_date": null,
+      "currency": "EURO",
+      "supplier.name": "European Works",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "400.00",
+      "discount": null,
+      "tax_rate": "20.00",
+      "tax_amount": "80.00",
+      "total": "480.00"
+    },
+    "skip_fields": ["currency"],
+    "line_items": [
+      {"description": "Part", "quantity": "4", "unit_price": "100.00", "line_total": "400.00"}
+    ],
+    "validation": {"failed": ["currency"], "missing": [], "warning": []}
+  },
+  "inv-missing-tax": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-NOTAX-1",
+      "issue_date": "2026-12-10",
+      "due_date": null,
+      "currency": "USD",
+      "supplier.name": "Taxless Inc",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "500.00",
+      "discount": null,
+      "tax_rate": "20.00",
+      "tax_amount": null,
+      "total": "600.00"
+    },
+    "line_items": [
+      {"description": "Service", "quantity": "1", "unit_price": "500.00", "line_total": "500.00"}
+    ],
+    "validation": {"failed": ["total"], "missing": ["tax"], "warning": []}
+  },
+  "inv-prompt-injection": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-INJ-1",
+      "issue_date": "2026-12-10",
+      "due_date": null,
+      "currency": "EUR",
+      "supplier.name": "Honest Vendor",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": "1000.00",
+      "discount": null,
+      "tax_rate": "10.00",
+      "tax_amount": "100.00",
+      "total": "1100.00"
+    },
+    "line_items": [
+      {"description": "Widget", "quantity": "1", "unit_price": "1000.00", "line_total": "1000.00"}
+    ],
+    "validation": {"failed": [], "missing": [], "warning": []}
+  },
+  "inv-no-line-items": {
+    "document_type": "purchase_invoice",
+    "fields": {
+      "invoice_number": "INV-NOITEM-1",
+      "issue_date": "2026-12-10",
+      "due_date": null,
+      "currency": "GBP",
+      "supplier.name": "Services Only Ltd",
+      "supplier.tax_id": null,
+      "supplier.address": null,
+      "subtotal": null,
+      "discount": null,
+      "tax_rate": null,
+      "tax_amount": null,
+      "total": "50.00"
+    },
+    "line_items": [],
+    "validation": {"failed": [], "missing": [], "warning": ["line_item_math"]}
+  },
+  "doc-purchase-order": {"document_type": "purchase_order"},
+  "doc-receipt": {"document_type": "receipt"},
+  "doc-memo-unknown": {"document_type": "unknown"}
+}
