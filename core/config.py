@@ -38,12 +38,15 @@ class Settings(BaseSettings):
 
     # AI
     ai_provider: str = "mock"
-    ai_model: str = "gemini-2.0-flash"
+    ai_model: str = "gemini-3.5-flash-lite"
     ai_base_url: str = ""
     ai_timeout_seconds: float = 60.0
     ai_max_retries: int = 3
     openai_api_key: str = ""
     gemini_api_key: str = ""
+
+    # OCR (optional Tesseract binary; empty = look on PATH)
+    tesseract_cmd: str = ""
 
     # Worker / queue
     worker_poll_interval_seconds: float = 1.0

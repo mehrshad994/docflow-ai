@@ -205,10 +205,13 @@ def _field_payloads(data: InvoiceData) -> dict[str, dict[str, Any]]:
     for index, item in enumerate(data.items, start=1):
         for attribute in ("description", "quantity", "unit_price", "line_total"):
             value = getattr(item, attribute)
-            payloads[f"items[{index}].{attribute}"] = {
+            key = f"items[{index}].{attribute}"
+            payloads[key] = {
                 "value": None if value is None else str(value),
-                "confidence": 0.7 if value is not None else 0.0,
-                "evidence": None,
+                "confidence": float(
+                    data.field_confidence.get(key, 0.7 if value is not None else 0.0)
+                ),
+                "evidence": data.field_evidence.get(key),
                 "status": "passed" if value is not None else "missing",
             }
 

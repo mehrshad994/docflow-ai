@@ -186,6 +186,9 @@ _Pending Phase 8/11 (recorded when there is a UI to demo)._
 
 Prerequisites: **Python 3.11+**, **Node 18+** (for the frontend),**PostgreSQL 12+** (optional for a quick
 first run — see [Database Setup](#database-setup)), no Docker/Redis needed.
+**Tesseract OCR** is optional and only needed for scanned/image documents
+(Windows: `winget install UB-Mannheim.TesseractOCR` — digital PDFs work
+without it).
 
 ```powershell
 # from the repository root (PowerShell)
@@ -217,6 +220,8 @@ Key variables (full list in [`.env.example`](.env.example)):
 | `SECRET_KEY` | *(must change)* | JWT signing key — never commit a real one |
 | `AI_PROVIDER` | `mock` | `mock` \| `openai` \| `gemini` |
 | `OPENAI_API_KEY` / `GEMINI_API_KEY` | empty | only needed for real providers |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | model id for the selected provider |
+| `TESSERACT_CMD` | empty | Tesseract binary path when it is not on PATH (OCR) |
 | `MAX_UPLOAD_MB` | `20` | upload size cap |
 | `STORAGE_ROOT` | `./storage` | uploaded files (gitignored) |
 | `JOB_MAX_ATTEMPTS` | `3` | queue retries before `dead` |
@@ -266,6 +271,10 @@ npm run dev          # http://localhost:5173
 
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
+- Sample documents to try: `docs/samples/demo-invoice.pdf` (digital PDF, read
+  through its text layer) and `docs/samples/scanned-invoice.pdf` (image-only
+  PDF with **no** text layer — exercises the OCR path; regenerate with
+  `python -m scripts.make_scanned_sample`).
 - Worker also has an ad-hoc harness: `python scripts/pipeline_harness.py`
   (runs one invoice through the whole pipeline without HTTP).
 - Postgres end-to-end check (after migrations): `python scripts/pg_smoke.py`
@@ -325,7 +334,7 @@ Thresholds (build fails below): classification ≥ 0.95, extraction micro-F1 ≥
 mock so the gate needs no secrets; the real-provider run is documented in
 [`docs/EVALUATION.md`](docs/EVALUATION.md) together with the integration
 issues the first real runs exposed (`responseSchema` compatibility,
-nullability, required keys, prompt versions v2/v3).
+nullability, required keys, prompt versions v2/v4).
 
 ## API Documentation
 
@@ -376,7 +385,7 @@ curl localhost:8000/api/v1/documents/$ID/validation -H "Authorization: Bearer $A
 | 0 · Product discovery & technical design | ✅ [`docs/PRD.md`](docs/PRD.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/API.md`](docs/API.md) |
 | 1 · Backend foundation (auth, RBAC, tenancy, config) | ✅ |
 | 2 · Document management (upload, queue, worker, storage) | ✅ |
-| 3 · Document intelligence (parse, OCR hook, classify, extract) | ✅ (OCR needs Tesseract installed) |
+| 3 · Document intelligence (parse, OCR hook, classify, extract) | ✅ OCR verified end to end (Tesseract 5.4 + `docs/samples/scanned-invoice.pdf`) |
 | 4 · Validation engine + duplicate detection | ✅ |
 | 5 · Purchase-order matching | ⬜ |
 | 6 · Human review & approval | ✅ (MVP subset) |

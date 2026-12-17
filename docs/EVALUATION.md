@@ -97,7 +97,8 @@ evidence of real-model quality — see §5.
 ## 5. Baseline result (real provider — Google Gemini)
 
 Run on 2026-12-17 with `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.5-flash-lite`
-(two consecutive runs, temperature 0):
+(temperature 0; the v3 baseline passed twice, and the run after the v4 prompt +
+signal-schema change below also passed):
 
 | Metric | Value | Threshold |
 |--------|-------|-----------|
@@ -105,9 +106,9 @@ Run on 2026-12-17 with `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.5-flash-lite`
 | extraction_micro_precision / recall / f1 | **1.0000 / 1.0000 / 1.0000** | f1 ≥ 0.95 |
 | line_item_row_f1 | **1.0000** | ≥ 0.95 |
 | validation_accuracy | **1.0000** (11/11) | ≥ 0.95 |
-| overall | **PASS** (both runs) | — |
+| overall | **PASS** | — |
 
-Prompt versions at this baseline: **classification `v2`, extraction `v3`**.
+Prompt versions at this baseline: **classification `v2`, extraction `v4`**.
 
 ### What the first real-provider runs exposed (and how it was fixed)
 
@@ -143,6 +144,16 @@ was fixed in production code or prompts — never in the dataset or thresholds:
 7. **Transient 429/503 bursts** — retry backoff cap raised 8s → 30s and
    `AI_MAX_RETRIES=6`; one eval run had crashed mid-flight on transport
    errors before this change.
+8. **Per-field confidence/evidence silently empty** (found after the eval
+   passed, by inspecting a real document end to end): Gemini cannot fill a
+   free-form object, so `field_confidence`/`field_evidence` came back as `{}`
+   and every field displayed the fabricated `0.7` fallback with no evidence
+   text — the metrics did not catch it because they score values, not
+   signals. The two maps now travel as arrays of `{"field", "value"}`
+   entries (a shape Gemini does fill), folded back into mappings at the
+   schema boundary, with key-name normalization (`supplier.name` →
+   `supplier_name`) so signals stay attached to their field. Prompt `v4`
+   documents the entry format and the exact field names.
 
 Variance note: with temperature 0 the two full runs were identical (all
 metrics 1.0000); remaining variance is Google-side availability, not output
@@ -193,8 +204,12 @@ Before trusting a real-provider report:
 - **Cost & latency evaluation:** per-call latency is recorded in the report and
   per-call tokens/latency persist in `ai_executions`; an aggregated cost
   report is not built yet.
-- **OCR quality tests** blocked: Tesseract is not installed on this machine
-  (documents fail with the typed `OCREngineUnavailable` error by design).
+- **OCR quality metrics:** Tesseract 5.4 is now installed and the OCR path is
+  verified end to end (`docs/samples/scanned-invoice.pdf`, an image-only PDF
+  with no text layer, extracts all 16 fields through OCR + Gemini), but the
+  14-case eval dataset has no scanned fixtures yet — OCR accuracy (character
+  error rate on degraded scans) is not measured. Add scanned variants of the
+  ground-truth documents next.
 - **OpenAI baseline** still needs an API key (the Gemini baseline above is
   done; CI keeps running the offline mock so the gate needs no secrets).
 - **Dataset size:** 14 documents is a regression baseline, not a benchmark.

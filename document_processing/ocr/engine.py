@@ -6,6 +6,7 @@ run the whole digital-PDF flow. When OCR is unavailable the caller receives a
 typed error instead of silently returning empty text.
 """
 
+import os
 from dataclasses import dataclass
 from io import BytesIO
 
@@ -29,6 +30,14 @@ def _load_tesseract():
     try:
         import pytesseract  # type: ignore[import-not-found]
         from PIL import Image  # noqa: F401 - import order matters for pytesseract
+
+        # Windows installers often leave Tesseract off PATH; an explicit
+        # binary path (settings/env) wins over the PATH lookup.
+        from core.config import get_settings  # local import: avoids import cycles
+
+        explicit = (get_settings().tesseract_cmd or os.environ.get("TESSERACT_CMD", "")).strip()
+        if explicit:
+            pytesseract.pytesseract.tesseract_cmd = explicit
 
         # Raises if the binary itself is missing.
         pytesseract.get_tesseract_version()
