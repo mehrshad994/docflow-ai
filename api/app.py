@@ -2,11 +2,12 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy import text
 
 from api.routes import approvals, auth, dashboard, documents, extraction, organizations, validation
@@ -95,7 +96,41 @@ def create_app() -> FastAPI:
     ):
         app.include_router(router, prefix=_API_PREFIX)
 
+    _mount_frontend(app)
+
     return app
+
+
+# Prefixes that must never be answered with the SPA shell.
+_SPA_EXCLUDED = ("api/", "docs", "openapi.json", "redoc", "health")
+
+
+def _mount_frontend(app: FastAPI) -> None:
+    """Serve the built single-page app from ``frontend/dist`` when present.
+
+    Registered last so it only ever sees paths the API did not claim. Unknown
+    routes fall back to ``index.html`` (client-side routing); real files are
+    served directly with a path-traversal guard.
+    """
+    dist = (Path(__file__).resolve().parent.parent / "frontend" / "dist").resolve()
+    index = dist / "index.html"
+    if not index.is_file():
+        logger.info("frontend build not found at %s — API-only mode", dist)
+        return
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str) -> Response:
+        if full_path.startswith(_SPA_EXCLUDED):
+            return JSONResponse(
+                status_code=404,
+                content={"error": {"code": "not_found", "message": "Not found."}},
+            )
+        candidate = (dist / full_path).resolve() if full_path else index
+        if candidate.is_file() and candidate.is_relative_to(dist):
+            return FileResponse(candidate)
+        return FileResponse(index)
+
+    logger.info("serving frontend build from %s", dist)
 
 
 app = create_app()

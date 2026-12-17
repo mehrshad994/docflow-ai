@@ -2,7 +2,9 @@
 
 **AI-powered document intelligence & financial workflow automation** — upload an invoice, get structured data back with evidence and confidence, deterministic validation, duplicate detection and a human approval trail.
 
-> Status: **MVP (Phase 0–4 complete)** — backend, pipeline, evaluation baseline and tests are running. Frontend and production deployment are later phases (see [Roadmap](#roadmap)).
+> Status: **MVP (Phase 0–8 complete)** — backend, pipeline, evaluation
+> baseline, tests and the production frontend are running. Deployment is a
+> later phase (see [Roadmap](#roadmap)).
 
 ---
 
@@ -85,11 +87,16 @@ audit trail for compliance.
 ## Architecture Diagram
 
 ```
+   Browser ──► React SPA (frontend/dist, served by FastAPI)
+   │            login · dashboard · documents · extraction · approvals
+   │            fetch wrapper: JWT refresh, X-Organization-Id, toasts
+   ▼ HTTP (JSON, money as strings)
                         ┌──────────────────────────────────────────────┐
                         │                 FastAPI app                  │
    HTTP client ───────► │  api/routes/*   (auth, documents, extraction, │
                         │                 validation, approvals,        │
                         │                 organizations, dashboard)     │
+                        │  + SPA fallback (registered last)            │
                         └───────┬──────────────────────────┬───────────┘
                                 │ AuthContext               │ Session
                                 │ (RBAC + tenant)           │ (1/request)
@@ -132,12 +139,44 @@ arithmetic validation. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | PDF / OCR | pypdf · Pillow · pytesseract (optional) |
 | AI providers | `mock` (offline default) · `openai`-compatible · `gemini` REST |
 | HTTP client | httpx |
+| Frontend | React 19 · React Router 7 · Vite 6 (JSX, hand-written CSS) |
 | Lint / tests | ruff · pytest + pytest-asyncio |
 
 ## Screenshots
 
-_No screenshots yet — the frontend is Phase 8; the API is the product at this
-stage. This section will be filled when the UI exists (no placeholders)._
+The interface is a dark "Obsidian & Gold" design — every screen below is the
+real application talking to the real API (no mockups).
+
+**Sign in** — split-screen brand panel and glass form:
+
+![Sign in](docs/screenshots/login.jpg)
+
+**Dashboard** — workspace KPIs, pipeline breakdown and recent documents,
+live-polled while jobs are running:
+
+![Dashboard](docs/screenshots/dashboard.jpg)
+
+**Documents** — filters by status/type, full-text search and pagination:
+
+![Documents](docs/screenshots/documents.jpg)
+
+**Extraction** — invoice values, per-field confidence, evidence snippets and
+inline correction (validation re-runs automatically):
+
+![Extraction](docs/screenshots/extraction.jpg)
+
+**Validation** — the deterministic rule engine with expected vs actual values:
+
+![Validation](docs/screenshots/validation.jpg)
+
+**Duplicate detection** — byte-level match flagged before anything is paid
+twice, with a link to the matched document:
+
+![Duplicate detection](docs/screenshots/duplicate.jpg)
+
+**Members** — roles and workspace administration:
+
+![Members](docs/screenshots/members.jpg)
 
 ## Demo Video
 
@@ -145,7 +184,7 @@ _Pending Phase 8/11 (recorded when there is a UI to demo)._
 
 ## Installation
 
-Prerequisites: **Python 3.11+**, **PostgreSQL 12+** (optional for a quick
+Prerequisites: **Python 3.11+**, **Node 18+** (for the frontend),**PostgreSQL 12+** (optional for a quick
 first run — see [Database Setup](#database-setup)), no Docker/Redis needed.
 
 ```powershell
@@ -153,6 +192,11 @@ first run — see [Database Setup](#database-setup)), no Docker/Redis needed.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+
+# frontend dependencies
+cd frontend
+npm install
+cd ..
 ```
 
 Linux/macOS: `source .venv/bin/activate` instead.
@@ -206,7 +250,7 @@ from settings. Useful commands: `python -m alembic current`,
 
 ## Running the Application
 
-Two processes — API and worker:
+Three processes in development — API, worker and the Vite dev server:
 
 ```powershell
 # terminal 1: API
@@ -214,6 +258,10 @@ python -m uvicorn api.app:app --reload --port 8000
 
 # terminal 2: worker (processes the job queue)
 python -m workers
+
+# terminal 3: frontend dev server (hot reload, proxies /api → :8000)
+cd frontend
+npm run dev          # http://localhost:5173
 ```
 
 - Swagger UI: <http://localhost:8000/docs>
@@ -224,6 +272,22 @@ python -m workers
   — registers a tenant, uploads invoices, drains the worker over the real
   `FOR UPDATE SKIP LOCKED` queue and asserts extraction, validation and both
   duplicate rules. Exit 0 = healthy; safe to re-run.
+
+### Production build (single process)
+
+```powershell
+cd frontend
+npm run build        # emits frontend/dist
+cd ..
+
+# FastAPI serves the built SPA from frontend/dist automatically
+python -m uvicorn api.app:app --port 8000
+```
+
+The SPA fallback route is registered **last**, so `/api/v1/*`, `/docs`,
+`/openapi.json` and `/health` are always answered by the API; every other
+path returns `index.html` (client-side routing) with a path-traversal guard.
+If `frontend/dist` is missing the API runs in API-only mode.
 
 ## Running Tests
 
@@ -310,7 +374,7 @@ curl localhost:8000/api/v1/documents/$ID/validation -H "Authorization: Bearer $A
 | 5 · Purchase-order matching | ⬜ |
 | 6 · Human review & approval | ✅ (MVP subset) |
 | 7 · AI agent & assistant | ⬜ |
-| 8 · Frontend | ⬜ |
-| 9 · Production engineering (Docker, CI, observability) | ⬜ |
+| 8 · Frontend (React SPA, dark theme) | ✅ served by FastAPI from `frontend/dist` |
+| 9 · Production engineering (Docker, CI, observability) | ✅ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): ruff · pytest · eval gate) · ⬜ Docker, observability |
 | 10 · Evaluation & QA | ✅ baseline ([`docs/EVALUATION.md`](docs/EVALUATION.md)) · ⬜ real-provider baselines, OCR metrics |
-| 11 · Deployment & GitHub release | ⬜ (git init pending first commit) |
+| 11 · Deployment & GitHub release | 🟡 repo + commits ready · ⬜ push to GitHub, deploy |

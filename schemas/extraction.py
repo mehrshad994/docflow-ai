@@ -66,7 +66,9 @@ class InvoiceOut(BaseModel):
     tax_rate: Decimal | None = None
     tax_amount: Decimal | None = None
     total: Decimal | None = None
-    approval_status: str
+    # Default so a document without an invoice yet (queued, failed or a
+    # non-invoice document) can still be represented by the schema.
+    approval_status: str = "pending_review"
     line_items: list[LineItemOut] = []
 
 
