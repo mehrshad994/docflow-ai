@@ -13,6 +13,8 @@ router = APIRouter(prefix="/documents", tags=["Extraction"])
 def _invoice_out(invoice) -> InvoiceOut:
     if invoice is None:
         return InvoiceOut(id="")
+    # Money values are passed through as Decimal: the schema serialises them
+    # as JSON strings ("1130.50"), so no float ever touches the wire.
     return InvoiceOut(
         id=invoice.id,
         supplier=SupplierOut.model_validate(invoice.supplier) if invoice.supplier else None,
@@ -20,11 +22,11 @@ def _invoice_out(invoice) -> InvoiceOut:
         issue_date=invoice.issue_date,
         due_date=invoice.due_date,
         currency=invoice.currency,
-        subtotal=float(invoice.subtotal) if invoice.subtotal is not None else None,
-        discount=float(invoice.discount) if invoice.discount is not None else None,
-        tax_rate=float(invoice.tax_rate) if invoice.tax_rate is not None else None,
-        tax_amount=float(invoice.tax_amount) if invoice.tax_amount is not None else None,
-        total=float(invoice.total) if invoice.total is not None else None,
+        subtotal=invoice.subtotal,
+        discount=invoice.discount,
+        tax_rate=invoice.tax_rate,
+        tax_amount=invoice.tax_amount,
+        total=invoice.total,
         approval_status=invoice.approval_status,
         line_items=[
             LineItemOut(
@@ -32,11 +34,11 @@ def _invoice_out(invoice) -> InvoiceOut:
                 position=item.position,
                 description=item.description,
                 product_code=item.product_code,
-                quantity=float(item.quantity) if item.quantity is not None else None,
-                unit_price=float(item.unit_price) if item.unit_price is not None else None,
-                discount=float(item.discount) if item.discount is not None else None,
-                tax_rate=float(item.tax_rate) if item.tax_rate is not None else None,
-                line_total=float(item.line_total) if item.line_total is not None else None,
+                quantity=item.quantity,
+                unit_price=item.unit_price,
+                discount=item.discount,
+                tax_rate=item.tax_rate,
+                line_total=item.line_total,
             )
             for item in invoice.line_items
         ],

@@ -1,5 +1,7 @@
 """Extraction output schemas: what the API returns and accepts for editing."""
 
+from decimal import Decimal
+
 from pydantic import BaseModel, Field
 
 
@@ -8,21 +10,21 @@ class LineItemOut(BaseModel):
     position: int
     description: str | None = None
     product_code: str | None = None
-    quantity: float | None = None
-    unit_price: float | None = None
-    discount: float | None = None
-    tax_rate: float | None = None
-    line_total: float | None = None
+    quantity: Decimal | None = None
+    unit_price: Decimal | None = None
+    discount: Decimal | None = None
+    tax_rate: Decimal | None = None
+    line_total: Decimal | None = None
 
 
 class LineItemUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     product_code: str | None = Field(default=None, max_length=128)
-    quantity: float | None = Field(default=None, ge=0)
-    unit_price: float | None = Field(default=None, ge=0)
-    discount: float | None = Field(default=None, ge=0)
-    tax_rate: float | None = Field(default=None, ge=0, le=100)
-    line_total: float | None = Field(default=None, ge=0)
+    quantity: Decimal | None = Field(default=None, ge=0)
+    unit_price: Decimal | None = Field(default=None, ge=0)
+    discount: Decimal | None = Field(default=None, ge=0)
+    tax_rate: Decimal | None = Field(default=None, ge=0, le=100)
+    line_total: Decimal | None = Field(default=None, ge=0)
 
 
 class SupplierOut(BaseModel):
@@ -57,11 +59,13 @@ class InvoiceOut(BaseModel):
     issue_date: str | None = None
     due_date: str | None = None
     currency: str | None = None
-    subtotal: float | None = None
-    discount: float | None = None
-    tax_rate: float | None = None
-    tax_amount: float | None = None
-    total: float | None = None
+    # Money is Decimal end to end: the API serialises it as a JSON string
+    # ("1130.50"), never as a float, so clients do not lose precision.
+    subtotal: Decimal | None = None
+    discount: Decimal | None = None
+    tax_rate: Decimal | None = None
+    tax_amount: Decimal | None = None
+    total: Decimal | None = None
     approval_status: str
     line_items: list[LineItemOut] = []
 

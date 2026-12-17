@@ -33,6 +33,8 @@ async def test_pipeline_extracts_and_validates_a_clean_invoice(
     assert invoice["issue_date"] == "2026-12-10"
     assert invoice["currency"] == "EUR"
     assert float(invoice["total"]) == 1130.50
+    # Money must never reach the client as a JSON float.
+    assert invoice["total"] == "1130.50" and isinstance(invoice["total"], str)
     assert invoice["supplier"]["name"] == "Example Supplier GmbH"
     assert len(invoice["line_items"]) == 1
     assert float(invoice["line_items"][0]["quantity"]) == 2

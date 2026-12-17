@@ -220,6 +220,10 @@ python -m workers
 - Health check: <http://localhost:8000/health>
 - Worker also has an ad-hoc harness: `python scripts/pipeline_harness.py`
   (runs one invoice through the whole pipeline without HTTP).
+- Postgres end-to-end check (after migrations): `python scripts/pg_smoke.py`
+  — registers a tenant, uploads invoices, drains the worker over the real
+  `FOR UPDATE SKIP LOCKED` queue and asserts extraction, validation and both
+  duplicate rules. Exit 0 = healthy; safe to re-run.
 
 ## Running Tests
 
