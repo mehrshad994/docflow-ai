@@ -119,6 +119,13 @@ user-visible reason and the job retry policy decides what happens next.
   `gemini` (REST, no SDK). Factory: `ai/providers.get_provider()`.
 - **Structured output:** responses are validated by Pydantic (`ai/schemas.py`)
   *before* persistence — nothing outside the schema can enter the database.
+- **Gemini schema adaptation** (`ai/providers/gemini.py`): Google's
+  `responseSchema` rejects `$ref`/`$defs`, union types and
+  `additionalProperties`, treats unlisted properties as *skippable*, and
+  forbids `null` unless flagged — so references are inlined, unions are
+  flattened into `type + nullable: true`, every object declares all its keys
+  in `required`, and blank strings are coerced to `None` at the schema layer
+  (`""` can never reach the database). Details in `docs/EVALUATION.md` §5.
 - **Evidence & confidence:** `field_confidence` / `field_evidence` land in
   `extracted_fields` per field, not one number for the whole document.
 - **Audit:** `AIService` wraps every call in an `ai_executions` row

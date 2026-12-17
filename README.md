@@ -305,20 +305,27 @@ no network, no API keys and no PostgreSQL.
 ## AI Evaluation
 
 ```powershell
-python scripts/run_evals.py --provider mock     # offline baseline
+python scripts/run_evals.py --provider mock     # offline baseline (no key)
+$env:AI_PROVIDER="gemini"; $env:GEMINI_API_KEY="..."   # real-provider gate
+python scripts/run_evals.py
 python -m pytest tests/evaluation -q            # same gate inside the suite
 ```
 
-Baseline (2026-12-16, offline provider): **classification 1.00,
-extraction micro-F1 1.00, line-item F1 1.00, validation accuracy 1.00**
-over 14 documents — clean invoices, arithmetic errors, missing data, format
-errors, a prompt-injection attempt and non-invoice documents, with
-hand-written ground truth.
+Baselines over 14 documents with hand-written ground truth — clean invoices,
+arithmetic errors, missing data, format errors, a prompt-injection attempt and
+non-invoice documents:
+
+| Provider | Model | Result |
+|----------|-------|--------|
+| offline `mock` (2026-12-16) | `mock-1` | classification **1.00**, extraction micro-F1 **1.00**, line-item F1 **1.00**, validation **1.00** |
+| `gemini` (2026-12-17, ×2 runs) | `gemini-3.5-flash-lite` | classification **1.00**, extraction micro-F1 **1.00**, line-item F1 **1.00**, validation **1.00** — **PASS** |
 
 Thresholds (build fails below): classification ≥ 0.95, extraction micro-F1 ≥
-0.95, line-item F1 ≥ 0.95, validation accuracy ≥ 0.95.
-Full methodology, per-case coverage and the real-provider checklist:
-[`docs/EVALUATION.md`](docs/EVALUATION.md).
+0.95, line-item F1 ≥ 0.95, validation accuracy ≥ 0.95. CI runs the offline
+mock so the gate needs no secrets; the real-provider run is documented in
+[`docs/EVALUATION.md`](docs/EVALUATION.md) together with the integration
+issues the first real runs exposed (`responseSchema` compatibility,
+nullability, required keys, prompt versions v2/v3).
 
 ## API Documentation
 
@@ -376,5 +383,5 @@ curl localhost:8000/api/v1/documents/$ID/validation -H "Authorization: Bearer $A
 | 7 · AI agent & assistant | ⬜ |
 | 8 · Frontend (React SPA, dark theme) | ✅ served by FastAPI from `frontend/dist` |
 | 9 · Production engineering (Docker, CI, observability) | ✅ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): ruff · pytest · eval gate) · ⬜ Docker, observability |
-| 10 · Evaluation & QA | ✅ baseline ([`docs/EVALUATION.md`](docs/EVALUATION.md)) · ⬜ real-provider baselines, OCR metrics |
+| 10 · Evaluation & QA | ✅ baselines ([`docs/EVALUATION.md`](docs/EVALUATION.md)): offline **and** real Gemini · ⬜ OpenAI baseline, OCR metrics |
 | 11 · Deployment & GitHub release | 🟡 repo + commits ready · ⬜ push to GitHub, deploy |

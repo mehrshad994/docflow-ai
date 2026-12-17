@@ -1,6 +1,7 @@
 """Google Gemini provider using the REST API (no SDK dependency)."""
 
 import asyncio
+import copy
 import json
 from typing import Any, TypeVar
 
@@ -124,7 +125,10 @@ class GeminiProvider(AIProvider):
 
 
 def _backoff(attempt: int) -> float:
-    return min(8.0, 0.5 * (2 ** (attempt - 1)))
+    # Google's free tier returns bursts of 429/503 under load; a longer cap
+    # (0.5, 1, 2, 4, 8, 16, 30, 30, ...) rides out those spikes instead of
+    # failing the job while the API is temporarily congested.
+    return min(30.0, 0.5 * (2 ** (attempt - 1)))
 
 
 def _collect_text(payload: dict[str, Any]) -> str:
@@ -144,30 +148,85 @@ def _collect_text(payload: dict[str, Any]) -> str:
 def _to_gemini_schema(schema: type[BaseModel]) -> dict[str, Any]:
     """Convert a Pydantic JSON schema to Gemini's supported subset.
 
-    Gemini rejects several JSON Schema keywords (``$defs``, ``anyOf`` with
-    null, ...), so optional values are flattened to plain nullable fields.
+    Gemini's ``responseSchema`` rejects ``$ref``/``$defs`` (so references are
+    inlined) and union type arrays (so ``anyOf`` is flattened). Nullability is
+    preserved via the ``nullable`` flag — without it a ``str | None`` field
+    would become non-nullable and the model would be forced to emit ``""``
+    instead of ``null`` for absent values.
     """
     raw = schema.model_json_schema()
-    raw.pop("$defs", None)
-    raw.pop("definitions", None)
+    defs: dict[str, Any] = raw.pop("$defs", None) or {}
+    defs.update(raw.pop("definitions", None) or {})
     raw.pop("title", None)
+    _resolve_refs(raw, defs)
     _strip(raw)
+    _require_all(raw)
     return raw
+
+
+def _require_all(node: Any) -> None:
+    """List every property of every object in ``required``.
+
+    Without ``required`` Gemini treats object properties as skippable and the
+    model may silently omit half the fields (they are then back-filled with
+    ``None`` defaults on our side). Requiring the *keys* still lets nullable
+    fields carry ``null`` — but every key must be present in the answer.
+    """
+    if isinstance(node, dict):
+        properties = node.get("properties")
+        if isinstance(properties, dict) and properties and "required" not in node:
+            node["required"] = list(properties)
+        for value in node.values():
+            _require_all(value)
+    elif isinstance(node, list):
+        for item in node:
+            _require_all(item)
+
+
+def _resolve_refs(node: Any, defs: dict[str, Any], depth: int = 0) -> None:
+    """Replace ``$ref`` nodes with the referenced definition (inlined)."""
+    if depth > 32:  # pragma: no cover - guards against pathological schemas
+        raise ProviderError("Schema has circular $ref definitions.")
+    if isinstance(node, dict):
+        ref = node.get("$ref")
+        if isinstance(ref, str):
+            target = defs.get(ref.rsplit("/", 1)[-1])
+            if target is None:
+                raise ProviderError(f"Unresolvable schema $ref: {ref}")
+            resolved = copy.deepcopy(target)
+            _resolve_refs(resolved, defs, depth + 1)
+            node.clear()
+            node.update(resolved)
+            return
+        for value in node.values():
+            _resolve_refs(value, defs, depth)
+    elif isinstance(node, list):
+        for item in node:
+            _resolve_refs(item, defs, depth)
 
 
 def _strip(node: Any) -> None:
     if isinstance(node, dict):
         node.pop("title", None)
         node.pop("default", None)
-        for key in ("anyOf", "allOf", "oneOf"):
-            if key in node:
-                variants = [v for v in node[key] if v.get("type") != "null"]
-                non_null = [v for v in variants if "type" in v]
-                if len(non_null) == 1 and len(variants) == 1:
-                    node.update(non_null[0])
-                else:
-                    node.update(non_null[0] if non_null else variants[0])
-                node.pop(key)
+        # Gemini rejects free-form object hints; a bare {"type": "object"}
+        # (no properties/additionalProperties) is accepted and lets the model
+        # emit an arbitrary key/value map (used by field_confidence/evidence).
+        node.pop("additionalProperties", None)
+        # Flatten unions: ``[string, null]`` becomes {"type": "string",
+        # "nullable": true}; a null-only union collapses to a null type.
+        while True:
+            key = next((k for k in ("anyOf", "allOf", "oneOf") if k in node), None)
+            if key is None:
+                break
+            variants = node.pop(key)
+            concrete = [
+                dict(v) for v in variants if isinstance(v, dict) and v.get("type") != "null"
+            ]
+            has_null = len(concrete) != len(variants)
+            node.update(concrete[0] if concrete else {"type": "null"})
+            if has_null:
+                node["nullable"] = True
         for value in node.values():
             _strip(value)
     elif isinstance(node, list):

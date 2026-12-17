@@ -8,8 +8,26 @@ models can enter the database.
 
 from decimal import Decimal
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
+
+
+def _blank_to_none(value: object) -> object:
+    """Treat blank strings as absent.
+
+    Models sometimes emit ``""`` for a field the document does not contain;
+    the contract for absent data is ``None`` (a SQL NULL), never an empty
+    string — so blank strings are normalized at the schema boundary, before
+    anything can be validated, persisted or compared.
+    """
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
+
+
+#: Optional free-text field: blank strings are coerced to ``None``.
+OptionalText = Annotated[str | None, BeforeValidator(_blank_to_none)]
 
 
 class DocumentTypeLabel(StrEnum):
@@ -29,19 +47,19 @@ class ClassificationResult(BaseModel):
 
 
 class SupplierData(BaseModel):
-    name: str | None = None
-    tax_id: str | None = None
-    address: str | None = None
+    name: OptionalText = None
+    tax_id: OptionalText = None
+    address: OptionalText = None
 
 
 class BuyerData(BaseModel):
-    name: str | None = None
-    tax_id: str | None = None
+    name: OptionalText = None
+    tax_id: OptionalText = None
 
 
 class LineItemData(BaseModel):
-    description: str | None = None
-    product_code: str | None = None
+    description: OptionalText = None
+    product_code: OptionalText = None
     quantity: Decimal | None = None
     unit_price: Decimal | None = None
     discount: Decimal | None = None
@@ -53,10 +71,10 @@ class InvoiceData(BaseModel):
     """One extracted invoice. Absent information stays ``None``: the model is
     explicitly instructed never to invent values."""
 
-    invoice_number: str | None = None
-    issue_date: str | None = None
-    due_date: str | None = None
-    currency: str | None = None
+    invoice_number: OptionalText = None
+    issue_date: OptionalText = None
+    due_date: OptionalText = None
+    currency: OptionalText = None
     supplier: SupplierData = Field(default_factory=SupplierData)
     buyer: BuyerData = Field(default_factory=BuyerData)
     subtotal: Decimal | None = None
