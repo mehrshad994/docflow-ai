@@ -1,5 +1,7 @@
 # DocFlow AI
 
+[![CI](https://github.com/mehrshad994/docflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/mehrshad994/docflow-ai/actions/workflows/ci.yml)
+
 **AI-powered document intelligence & financial workflow automation** — upload an invoice, get structured data back with evidence and confidence, deterministic validation, duplicate detection and a human approval trail.
 
 > Status: **MVP (Phase 0–8 complete)** — backend, pipeline, evaluation
