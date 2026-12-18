@@ -4,6 +4,8 @@ Every public method requires ``organization_id``: isolation is enforced at the
 repository boundary so a service cannot accidentally forget the filter.
 """
 
+from __future__ import annotations
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
