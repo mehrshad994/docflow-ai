@@ -1,10 +1,10 @@
 """Data access for users, organizations and memberships."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from models import Organization, OrganizationMembership, User
+from models import Organization, OrganizationMembership, Role, User
 
 
 class UserRepository:
@@ -66,6 +66,22 @@ class UserRepository:
         self._session.add(membership)
         await self._session.flush()
         return membership
+
+    async def count_owners(self, organization_id: str) -> int:
+        """How many owners the organization currently has.
+
+        Used to guarantee an organization can never end up without one —
+        demoting the last owner would lock every member-management route.
+        """
+        count = await self._session.scalar(
+            select(func.count())
+            .select_from(OrganizationMembership)
+            .where(
+                OrganizationMembership.organization_id == organization_id,
+                OrganizationMembership.role == Role.OWNER.value,
+            )
+        )
+        return int(count or 0)
 
     async def create_organization(self, name: str, slug: str) -> Organization:
         organization = Organization(name=name, slug=slug)

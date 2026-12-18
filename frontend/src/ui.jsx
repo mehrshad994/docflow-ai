@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Icon from './icons'
 import { humanize } from './format'
 
@@ -58,11 +58,17 @@ export function ToastProvider({ children }) {
     }, 5200)
   }, [])
 
-  const toast = {
-    success: (title, message) => push('success', title, message),
-    error: (title, message) => push('error', title, message),
-    info: (title, message) => push('info', title, message),
-  }
+  // The context value must keep a stable identity: consumers memoize
+  // callbacks on it, and a fresh object per render made error paths re-run
+  // their effects forever (request + toast spam).
+  const toast = useMemo(
+    () => ({
+      success: (title, message) => push('success', title, message),
+      error: (title, message) => push('error', title, message),
+      info: (title, message) => push('info', title, message),
+    }),
+    [push],
+  )
 
   return (
     <ToastContext.Provider value={toast}>

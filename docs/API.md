@@ -60,11 +60,14 @@ List endpoints accept `?page=1&page_size=25` and return
 |--------|------|------------|-------------|
 | GET | `/organizations` | authenticated | Organizations the user belongs to |
 | POST | `/organizations` | authenticated | Create an additional organization (creator = owner) |
-| GET | `/organizations/members` | `member:manage`* | List members and roles |
+| GET | `/organizations/members` | `member:manage` | List members and roles |
 | POST | `/organizations/members` | `member:manage` | Invite existing user by email with a role |
 | PATCH | `/organizations/members/{user_id}` | `member:manage` | Change a member's role |
 
-\* reading the member list requires membership; management actions require the permission.
+Rules enforced server side: only an owner may change another owner's role, and
+**an organization can never lose its last owner** — demoting the final owner
+(including yourself) returns `403`, because that would strip `member:manage`
+from everyone and lock the members page.
 
 ### Documents — `/documents`
 

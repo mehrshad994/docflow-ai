@@ -129,6 +129,19 @@ async def update_member_role(
     ):
         raise ForbiddenError("Only an owner can change another owner's role.")
 
+    # An organization must always keep at least one owner: demoting the last
+    # one (typically an owner demoting themselves) would strip
+    # member:manage from everyone and permanently lock the members page.
+    if (
+        membership.role == Role.OWNER.value
+        and payload.role != Role.OWNER.value
+        and await users.count_owners(context.organization_id) <= 1
+    ):
+        raise ForbiddenError(
+            "This is the last owner of the organization. Promote another "
+            "member to owner before changing this role."
+        )
+
     previous = membership.role
     membership.role = payload.role.value
     await session.flush()

@@ -18,6 +18,7 @@ export default function Members() {
   const { user, can, refresh } = useAuth()
   const toast = useToast()
   const [members, setMembers] = useState(null)
+  const [denied, setDenied] = useState(false)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('accountant')
   const [busy, setBusy] = useState(false)
@@ -25,9 +26,13 @@ export default function Members() {
   const load = useCallback(async () => {
     try {
       setMembers(await api('/organizations/members'))
+      setDenied(false)
     } catch (err) {
       setMembers([])
-      toast.error('Could not load members', err.message)
+      // 403 = the caller's role lost member:manage (e.g. they demoted
+      // themselves). One clear banner beats a repeated generic toast.
+      if (err.status === 403) setDenied(true)
+      else toast.error('Could not load members', err.message)
     }
   }, [toast])
 
@@ -87,7 +92,16 @@ export default function Members() {
               <Icon name="users" /> Organization members
             </div>
           </div>
-          {members.length === 0 ? (
+          {denied ? (
+            <div className="banner banner-warn" style={{ margin: 16 }}>
+              <Icon name="shield" />
+              <div>
+                Your role does not include <b>member:manage</b>, so the member
+                list is hidden. An owner can change your role back from their
+                account.
+              </div>
+            </div>
+          ) : members.length === 0 ? (
             <EmptyState icon="users" title="No members yet">
               Add an existing user by email to give them access to this workspace.
             </EmptyState>

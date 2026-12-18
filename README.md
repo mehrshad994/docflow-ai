@@ -271,10 +271,19 @@ npm run dev          # http://localhost:5173
 
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
-- Sample documents to try: `docs/samples/demo-invoice.pdf` (digital PDF, read
-  through its text layer) and `docs/samples/scanned-invoice.pdf` (image-only
-  PDF with **no** text layer — exercises the OCR path; regenerate with
-  `python -m scripts.make_scanned_sample`).
+- Sample documents to try (in [`docs/samples/`](docs/samples/)):
+  - `demo-invoice.pdf` — generated digital PDF, read through its text layer.
+  - `scanned-invoice.pdf` — image-only PDF with **no** text layer; exercises
+    the OCR path (regenerate with `python -m scripts.make_scanned_sample`).
+  - `real-digital-invoice.pdf` — real-world-style invoice with a text layer
+    (fictional "SPECIMEN" data, CC0, from
+    [filedone.ai](https://filedone.ai/sample-files)).
+  - `real-scanned-invoice.pdf` — the same invoice as an image-only scan
+    (CC0, same source): compare the OCR result against the digital one.
+  - `real-scan-invoice.pdf` — a realistic 2-page scan with stamps, handwritten
+    notes and 18 line items running across pages (fictional data, from
+    [Parseur](https://parseur.com/blog/sample-pdf-invoice)); the hardest OCR
+    case in the set.
 - Worker also has an ad-hoc harness: `python scripts/pipeline_harness.py`
   (runs one invoice through the whole pipeline without HTTP).
 - Postgres end-to-end check (after migrations): `python scripts/pg_smoke.py`
