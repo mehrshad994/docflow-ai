@@ -4,9 +4,9 @@
 
 **AI-powered document intelligence & financial workflow automation** — upload an invoice, get structured data back with evidence and confidence, deterministic validation, duplicate detection and a human approval trail.
 
-> Status: **MVP (Phase 0–8 complete)** — backend, pipeline, evaluation
-> baseline, tests and the production frontend are running. Deployment is a
-> later phase (see [Roadmap](#roadmap)).
+> Status: MVP — backend, pipeline, evaluation baseline, tests and the React
+> frontend all work end to end. Docker, observability and deployment are
+> still open (see [Roadmap](#roadmap)).
 
 ---
 
@@ -43,8 +43,9 @@ upload → queue → parse/OCR → classify (AI) → extract fields (AI)
        → validate (rules, never AI) → duplicate check → human review → approved / rejected
 ```
 
-The AI proposes; deterministic rules and humans dispose. Every field carries a
-confidence and an evidence snippet, every decision carries an audit row.
+The model reads the document, rules do the checking, and a person makes the
+final call. Every field carries a confidence and an evidence snippet, every
+decision an audit row.
 
 - Full PRD: [`docs/PRD.md`](docs/PRD.md)
 - Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
@@ -189,7 +190,7 @@ the API via Swagger at `/docs`.
 
 ## Installation
 
-Prerequisites: **Python 3.11+**, **Node 18+** (for the frontend),**PostgreSQL 12+** (optional for a quick
+Prerequisites: **Python 3.11+**, **Node 18+** (for the frontend), **PostgreSQL 12+** (optional for a quick
 first run — see [Database Setup](#database-setup)), no Docker/Redis needed.
 **Tesseract OCR** is optional and only needed for scanned/image documents
 (Windows: `winget install UB-Mannheim.TesseractOCR` — digital PDFs work
@@ -315,7 +316,7 @@ If `frontend/dist` is missing the API runs in API-only mode.
 ## Running Tests
 
 ```powershell
-python -m pytest -q          # 69 tests: unit + api + integration + evaluation
+python -m pytest -q          # 78 tests: unit + api + integration + evaluation
 python -m ruff check .       # lint (must be clean)
 ```
 
@@ -407,4 +408,4 @@ curl localhost:8000/api/v1/documents/$ID/validation -H "Authorization: Bearer $A
 | 8 · Frontend (React SPA, dark theme) | ✅ served by FastAPI from `frontend/dist` |
 | 9 · Production engineering (Docker, CI, observability) | ✅ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): ruff · pytest · eval gate) · ⬜ Docker, observability |
 | 10 · Evaluation & QA | ✅ baselines ([`docs/EVALUATION.md`](docs/EVALUATION.md)): offline **and** real Gemini · ⬜ OpenAI baseline, OCR metrics |
-| 11 · Deployment & GitHub release | 🟡 repo + commits ready · ⬜ push to GitHub, deploy |
+| 11 · Deployment & GitHub release | 🟡 code pushed to GitHub · ⬜ deploy |
