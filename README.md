@@ -180,7 +180,10 @@ twice, with a link to the matched document:
 
 ## Demo Video
 
-_Pending Phase 8/11 (recorded when there is a UI to demo)._
+A demo walkthrough was recorded for private review (login → upload → OCR →
+extraction with confidence/evidence → validation → approvals). It is not
+published; to see the product live, run it locally per
+[Installation](#installation) or explore the API via Swagger at `/docs`.
 
 ## Installation
 
